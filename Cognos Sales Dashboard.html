@@ -1,0 +1,309 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Cognos Sales Dashboard</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: student header, KPI row, two-column chart grid, sub-category table.
+   Palette: slate ink, navy for sales, teal for profit, orange for attention. */
+:root {
+  --bg: #F3F5F8;
+  --surface: #FFFFFF;
+  --ink: #0F1B2D;
+  --muted: #5B6B7F;
+  --line: #E1E7EF;
+  --navy: #1F3A5F;
+  --teal: #0F766E;
+  --orange: #C2410C;
+  --gold: #B45309;
+  --sky: #0369A1;
+  --wash: #EEF3F9;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0C1522; --surface: #132033; --ink: #E8EEF6; --muted: #93A4B8; --line: #24344D;
+    --navy: #8FB3E0; --teal: #2DD4BF; --orange: #FB923C; --gold: #FBBF24; --sky: #38BDF8;
+    --wash: #18283F; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0C1522; --surface: #132033; --ink: #E8EEF6; --muted: #93A4B8; --line: #24344D;
+  --navy: #8FB3E0; --teal: #2DD4BF; --orange: #FB923C; --gold: #FBBF24; --sky: #38BDF8;
+  --wash: #18283F; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font: 14px/1.5 "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-top: 24px; padding-bottom: 40px;
+}
+.wrap { max-width: 1180px; margin: 0 auto; display: grid; gap: 16px; min-width: 0; }
+h1, h2, h3 { font-family: "Space Grotesk", "Inter", system-ui, sans-serif; margin: 0; text-wrap: balance; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px; min-width: 0; }
+.label { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.num { font-variant-numeric: tabular-nums; }
+
+/* header */
+.head { display: grid; gap: 14px; }
+.head h1 { font-size: clamp(22px, 4vw, 30px); }
+.head p { margin: 4px 0 0; color: var(--muted); max-width: 70ch; }
+.meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.meta div { background: var(--wash); border-radius: 10px; padding: 10px 12px; }
+.meta strong { display: block; font-size: 15px; font-weight: 600; margin-top: 2px; }
+
+/* KPIs */
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+.kpi .value { font-family: "Space Grotesk", sans-serif; font-size: clamp(24px, 3.4vw, 32px); font-weight: 700; margin-top: 6px; }
+.kpi .delta { font-size: 13px; color: var(--muted); margin-top: 2px; }
+
+/* charts */
+.grid { display: grid; gap: 16px; grid-template-columns: 1fr; }
+@media (min-width: 900px) {
+  .grid { grid-template-columns: 1.6fr 1fr; }
+  .grid .half { grid-column: span 1; }
+}
+.card h2 { font-size: 17px; }
+.card .sub { font-size: 13px; color: var(--muted); margin: 2px 0 12px; }
+.chart svg { width: 100%; height: auto; display: block; }
+.axis { fill: var(--muted); font-size: 11px; font-family: "Inter", sans-serif; }
+.grid-line { stroke: var(--line); stroke-width: 1; }
+
+.hbar { display: grid; gap: 10px; }
+.hbar .row { display: grid; grid-template-columns: minmax(90px, 130px) 1fr 64px; gap: 10px; align-items: center; }
+.hbar .track { background: var(--wash); border-radius: 6px; height: 14px; overflow: hidden; }
+.hbar .fill { height: 100%; border-radius: 6px; }
+.hbar .v { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+
+.cols { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; align-items: end; height: 200px; }
+.col { display: grid; grid-template-rows: 1fr auto auto; height: 100%; align-items: end; justify-items: center; gap: 4px; min-width: 0; }
+.col .bar { width: 100%; max-width: 56px; border-radius: 6px 6px 0 0; background: var(--navy); }
+.col .v { font-size: 12px; font-variant-numeric: tabular-nums; font-weight: 600; }
+.col .n { font-size: 12px; color: var(--muted); text-align: center; line-height: 1.2; }
+
+.donut { display: grid; grid-template-columns: 170px 1fr; gap: 16px; align-items: center; }
+@media (max-width: 420px) { .donut { grid-template-columns: 1fr; justify-items: center; } }
+.legend { display: grid; gap: 8px; list-style: none; padding: 0; margin: 0; }
+.legend li { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 8px; }
+
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; min-width: 480px; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+th { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-weight: 600; }
+td.r, th.r { text-align: right; }
+.pill { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; }
+.pill.good { background: color-mix(in srgb, var(--teal) 16%, transparent); color: var(--teal); }
+.pill.watch { background: color-mix(in srgb, var(--orange) 16%, transparent); color: var(--orange); }
+
+.note { font-size: 13px; color: var(--muted); }
+:focus-visible { outline: 2px solid var(--sky); outline-offset: 2px; }
+</style>
+
+<main class="wrap">
+
+  <section class="card head">
+    <div>
+      <span class="label">Dashboard Building with IBM Cognos Analytics</span>
+      <h1>Cognos Sales Dashboard</h1>
+      <p>A business dashboard that brings sales, profit and category performance onto one screen. All figures are illustrative sample data.</p>
+    </div>
+    <div class="meta">
+      <div><span class="label">Name</span><strong>Sourav</strong></div>
+      <div><span class="label">Roll No</span><strong class="num">2501060082</strong></div>
+      <div><span class="label">Section</span><strong>D</strong></div>
+      <div><span class="label">Course</span><strong>BCA (AI &amp; DS)</strong></div>
+      <div><span class="label">Submitted to</span><strong>Aniket Sir</strong></div>
+    </div>
+  </section>
+
+  <section class="kpis" aria-label="Key performance indicators">
+    <div class="card kpi"><span class="label">Total sales</span><div class="value num" id="kpi-sales">–</div><div class="delta" id="kpi-sales-d">Last 24 months</div></div>
+    <div class="card kpi"><span class="label">Total profit</span><div class="value num" id="kpi-profit">–</div><div class="delta" id="kpi-profit-d">Profit margin</div></div>
+    <div class="card kpi"><span class="label">Orders</span><div class="value num">9,994</div><div class="delta">Sample count</div></div>
+    <div class="card kpi"><span class="label">Avg discount</span><div class="value num">15.6%</div><div class="delta">Across all orders</div></div>
+  </section>
+
+  <section class="grid">
+    <div class="card chart">
+      <h2>Monthly sales trend</h2>
+      <p class="sub">Sales per month with the peak month highlighted. Line shows sales, dots mark each month.</p>
+      <svg id="trend" viewBox="0 0 640 280" role="img" aria-label="Line chart of monthly sales over 24 months"></svg>
+    </div>
+
+    <div class="card">
+      <h2>Sales by category</h2>
+      <p class="sub">Compare categories by total sales (thousands).</p>
+      <div class="hbar" id="cats"></div>
+    </div>
+
+    <div class="card">
+      <h2>Share of sales by region</h2>
+      <p class="sub">Each region's share of total sales.</p>
+      <div class="donut">
+        <svg viewBox="0 0 200 200" role="img" aria-label="Donut chart of sales share by region" id="donut"></svg>
+        <ul class="legend" id="legend"></ul>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Sales by ship mode</h2>
+      <p class="sub">Which shipping mode carries the most sales (thousands).</p>
+      <div class="cols" id="ship"></div>
+    </div>
+
+    <div class="card">
+      <h2>Profit spread by discount</h2>
+      <p class="sub">Average profit per order falls as discounts rise.</p>
+      <div class="hbar" id="disc"></div>
+      <p class="note" style="margin-top:12px">Negative values mean a loss on the order.</p>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Top sub-categories</h2>
+    <p class="sub">Sales and margin by sub-category. Margin shows profit as a share of sales.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Sub-category</th><th>Category</th><th class="r">Sales (K)</th><th class="r">Profit (K)</th><th class="r">Margin</th><th>Status</th></tr></thead>
+        <tbody id="subs"></tbody>
+      </table>
+    </div>
+  </section>
+
+</main>
+
+<script>
+(function () {
+  const MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  const N = 24;
+  // Illustrative monthly sales (thousands). Deterministic so the page is stable.
+  const sales = Array.from({ length: N }, (_, i) =>
+    Math.round(80 + 1.8 * i + 15 * Math.sin((2 * Math.PI * i) / 12) + (((i * 37) % 11) - 5) * 1.2));
+  sales[17] += 35; // one unusual spike
+  const profit = sales.map((s, i) => Math.round(s * 0.11 + (((i * 13) % 7) - 3) * 0.4));
+  const labels = sales.map((_, i) => MON[i % 12] + " " + (23 + Math.floor(i / 12)));
+
+  const totalSales = sales.reduce((a, b) => a + b, 0);
+  const totalProfit = profit.reduce((a, b) => a + b, 0);
+  const fmtK = (n) => n >= 1000 ? (n / 1000).toFixed(2) + "M" : n + "K";
+  document.getElementById("kpi-sales").textContent = fmtK(totalSales);
+  document.getElementById("kpi-profit").textContent = fmtK(totalProfit);
+  document.getElementById("kpi-profit-d").textContent = ((totalProfit / totalSales) * 100).toFixed(1) + "% margin";
+
+  // ---- trend (SVG) ----
+  (function trend() {
+    const svg = document.getElementById("trend");
+    const W = 640, H = 280, L = 48, R = 16, T = 16, B = 40;
+    const max = Math.ceil(Math.max(...sales) / 20) * 20, min = 0;
+    const x = (i) => L + (i * (W - L - R)) / (N - 1);
+    const y = (v) => T + (H - T - B) * (1 - (v - min) / (max - min));
+    let out = "";
+    for (let g = 0; g <= max; g += 40) {
+      out += `<line class="grid-line" x1="${L}" x2="${W - R}" y1="${y(g)}" y2="${y(g)}"/>`;
+      out += `<text class="axis" x="${L - 8}" y="${y(g) + 4}" text-anchor="end">${g}</text>`;
+    }
+    const pts = sales.map((v, i) => `${x(i)},${y(v)}`).join(" ");
+    out += `<polygon points="${L},${y(0)} ${pts} ${x(N - 1)},${y(0)}" style="fill:var(--teal);opacity:.14"/>`;
+    out += `<polyline points="${pts}" fill="none" style="stroke:var(--navy)" stroke-width="2.5" stroke-linejoin="round"/>`;
+    sales.forEach((v, i) => {
+      const peak = i === 17;
+      out += `<circle cx="${x(i)}" cy="${y(v)}" r="${peak ? 6 : 3}" style="fill:${peak ? "var(--orange)" : "var(--navy)"}"><title>${labels[i]}: ${v}K</title></circle>`;
+      if (i % 3 === 0) out += `<text class="axis" x="${x(i)}" y="${H - 14}" text-anchor="middle">${labels[i]}</text>`;
+    });
+    out += `<text class="axis" x="${x(17) + 10}" y="${y(sales[17]) - 6}" style="fill:var(--orange);font-weight:600">Peak ${sales[17]}K</text>`;
+    svg.innerHTML = out;
+  })();
+
+  // ---- categories (HTML bars) ----
+  const cats = [
+    { name: "Technology", v: 1080, c: "var(--orange)" },
+    { name: "Furniture", v: 800, c: "var(--navy)" },
+    { name: "Office Supplies", v: 720, c: "var(--teal)" },
+  ];
+  const catMax = Math.max(...cats.map((c) => c.v));
+  document.getElementById("cats").innerHTML = cats.map((c) => `
+    <div class="row">
+      <span>${c.name}</span>
+      <div class="track"><div class="fill" style="width:${(c.v / catMax) * 100}%;background:${c.c}"></div></div>
+      <span class="v">${c.v.toLocaleString()}K</span>
+    </div>`).join("");
+
+  // ---- region donut ----
+  (function donut() {
+    const regions = [
+      { name: "West", v: 830, c: "var(--navy)" },
+      { name: "East", v: 700, c: "var(--teal)" },
+      { name: "Central", v: 610, c: "var(--orange)" },
+      { name: "South", v: 460, c: "var(--gold)" },
+    ];
+    const total = regions.reduce((a, r) => a + r.v, 0);
+    const C = 2 * Math.PI * 70;
+    let offset = 0, out = `<circle cx="100" cy="100" r="70" fill="none" style="stroke:var(--wash)" stroke-width="36"/>`;
+    regions.forEach((r) => {
+      const len = (r.v / total) * C;
+      out += `<circle cx="100" cy="100" r="70" fill="none" style="stroke:${r.c}" stroke-width="36"
+        stroke-dasharray="${len} ${C - len}" stroke-dashoffset="${-offset}" transform="rotate(-90 100 100)"><title>${r.name}: ${r.v}K</title></circle>`;
+      offset += len;
+    });
+    out += `<text x="100" y="98" text-anchor="middle" style="fill:var(--ink);font:700 22px 'Space Grotesk',sans-serif">${fmtK(total)}</text>`;
+    out += `<text x="100" y="118" text-anchor="middle" class="axis">total sales</text>`;
+    document.getElementById("donut").innerHTML = out;
+    document.getElementById("legend").innerHTML = regions.map((r) =>
+      `<li><span><i style="background:${r.c}"></i>${r.name}</span><span class="num">${Math.round((r.v / total) * 100)}%</span></li>`).join("");
+  })();
+
+  // ---- ship mode (columns) ----
+  const ship = [
+    { n: "Standard", v: 1200 }, { n: "Second Class", v: 620 },
+    { n: "First Class", v: 430 }, { n: "Same Day", v: 150 },
+  ];
+  const shipMax = Math.max(...ship.map((s) => s.v));
+  document.getElementById("ship").innerHTML = ship.map((s) => `
+    <div class="col">
+      <span class="v num">${s.v.toLocaleString()}</span>
+      <div class="bar" style="height:${Math.round((s.v / shipMax) * 150)}px"></div>
+      <span class="n">${s.n}</span>
+    </div>`).join("");
+
+  // ---- discount vs profit (HTML bars, signed) ----
+  const disc = [
+    { d: "0%", v: 30 }, { d: "10%", v: 22 }, { d: "20%", v: 12 }, { d: "30%", v: -5 }, { d: "40%", v: -25 },
+  ];
+  const dAbs = Math.max(...disc.map((x) => Math.abs(x.v)));
+  document.getElementById("disc").innerHTML = disc.map((x) => `
+    <div class="row">
+      <span>Discount ${x.d}</span>
+      <div class="track" style="position:relative;background:transparent;border:1px solid var(--line)">
+        <div style="position:absolute;top:0;bottom:0;left:50%;width:1px;background:var(--muted)"></div>
+        <div class="fill" style="position:absolute;top:0;bottom:0;${x.v >= 0 ? `left:50%;width:${(x.v / dAbs) * 50}%;background:var(--teal)` : `right:50%;width:${(-x.v / dAbs) * 50}%;background:var(--orange)`}"></div>
+      </div>
+      <span class="v" style="color:${x.v >= 0 ? "var(--teal)" : "var(--orange)"}">${x.v > 0 ? "+" : ""}${x.v}</span>
+    </div>`).join("");
+
+  // ---- sub-categories table ----
+  const subs = [
+    { n: "Phones", c: "Technology", s: 330, p: 58 },
+    { n: "Chairs", c: "Furniture", s: 328, p: 26 },
+    { n: "Copiers", c: "Technology", s: 150, p: 55 },
+    { n: "Binders", c: "Office Supplies", s: 203, p: 30 },
+    { n: "Tables", c: "Furniture", s: 206, p: -18 },
+    { n: "Accessories", c: "Technology", s: 167, p: 41 },
+  ];
+  document.getElementById("subs").innerHTML = subs.map((r) => {
+    const m = ((r.p / r.s) * 100).toFixed(1);
+    const good = r.p >= 0;
+    return `<tr>
+      <td><strong>${r.n}</strong></td><td>${r.c}</td>
+      <td class="r">${r.s}</td><td class="r" style="color:${good ? "var(--teal)" : "var(--orange)"}">${r.p}</td>
+      <td class="r">${m}%</td>
+      <td><span class="pill ${good ? "good" : "watch"}">${good ? "On track" : "Review discounts"}</span></td>
+    </tr>`;
+  }).join("");
+})();
+</script>
+
+</body></html>
